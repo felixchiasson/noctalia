@@ -339,7 +339,6 @@ std::unique_ptr<DesktopWidget> DesktopWidgetFactory::create(
         .color = getColorSpecSetting(settings, "color", colorSpecFromRole(ColorRole::OnSurface)),
         .opacity = std::clamp(getFloatSetting(settings, "opacity", 1.0F), 0.0F, 1.0F),
         .shadow = getBoolSetting(settings, "shadow", true),
-        .verticalText = getBoolSetting(settings, "vertical_text", false),
     });
     applyCommonSettings(*widget, settings);
     widget->setContentScale(contentScale);

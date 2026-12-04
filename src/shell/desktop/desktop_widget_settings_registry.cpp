@@ -350,9 +350,6 @@ namespace desktop_settings {
     } else if (type == "label") {
       add(stringSpec("title", "Title"));
       add(stringSpec("description"));
-      auto verticalText = boolSpec("vertical_text", false);
-      verticalText.labelKey = "desktop-widgets.editor.settings.vertical";
-      add(std::move(verticalText));
       add(colorSpec("color", "on_surface"));
       add(doubleSpec("opacity", 1.0, 0.0, 1.0, 0.01));
       add(fontFamilySpec());

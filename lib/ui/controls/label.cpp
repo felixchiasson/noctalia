@@ -84,14 +84,6 @@ void Label::setFontFeatures(std::string features) {
   m_measureCached = false;
 }
 
-void Label::setVerticalShaping(bool vertical) {
-  if (m_textNode->font().vertical == vertical) {
-    return;
-  }
-  m_textNode->setVerticalShaping(vertical);
-  m_measureCached = false;
-}
-
 void Label::setColor(const ColorSpec& color) {
   m_color = color;
   applyPalette();
@@ -598,16 +590,7 @@ LayoutSize Label::measureWithConstraints(Renderer& renderer, const LayoutConstra
   // both axes.
   const bool isIconGlyph = singleLine && inkHeight > 0.0F && StringUtils::isSinglePrivateUseGlyph(m_plainText);
   const float inkWidth = std::max(0.0F, metrics.inkRight - metrics.inkLeft);
-  const float inkLeft = metrics.inkLeft - metrics.alignOffsetX;
-  if (font.vertical) {
-    // Include glyph overhangs so the rotated layout fits the widget bounds.
-    const float top = std::min(metrics.top, metrics.inkTop);
-    const float bottom = std::max(metrics.bottom, metrics.inkBottom);
-    const float left = std::min(0.0F, inkLeft);
-    const float right = std::max(metrics.width, metrics.inkRight - metrics.alignOffsetX);
-    m_baselineOffset = -top;
-    setSize(std::ceil(right - left), std::ceil(bottom - top));
-  } else if (singleLine && inkHeight > 0.0F) {
+  if (singleLine && inkHeight > 0.0F) {
     float height = 0.0F;
     if (m_baselineMode == LabelBaselineMode::InkCentered || isIconGlyph) {
       // Explicit ink mode, or an icon glyph: center the glyph's own ink.
@@ -696,9 +679,7 @@ LayoutSize Label::measureWithConstraints(Renderer& renderer, const LayoutConstra
   const bool overflow = m_autoScroll && m_fullTextWidth > layoutWidth + 0.5F;
   const float alignWidth = m_autoScroll ? m_fullTextWidth : measuredWidth;
   float textX = 0.0F;
-  if (font.vertical) {
-    textX = -std::min(0.0F, inkLeft);
-  } else if (isIconGlyph) {
+  if (isIconGlyph) {
     // Center the icon's ink (not its advance) within the box.
     textX = (layoutWidth - inkWidth) * 0.5F - metrics.inkLeft;
   } else if (!overflow) {

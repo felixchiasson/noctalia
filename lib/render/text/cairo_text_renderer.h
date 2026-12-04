@@ -218,9 +218,8 @@ private:
   std::string m_fontFamily = "sans-serif";
   bool m_baseDirRtl = false;
 
-  PangoFontMap* m_fontMap = nullptr;         // owned
-  PangoContext* m_pangoContext = nullptr;    // owned
-  PangoContext* m_verticalContext = nullptr; // owned
+  PangoFontMap* m_fontMap = nullptr;      // owned
+  PangoContext* m_pangoContext = nullptr; // owned
   RenderBackend* m_backend = nullptr;
   TextureManager* m_textureManager = nullptr;
 

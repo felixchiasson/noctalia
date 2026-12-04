@@ -66,23 +66,6 @@ namespace {
     TEST_CHECK(sameMetrics(hiA, hiB));
   }
 
-  void verticalTextCase(CairoTextRenderer& renderer) {
-    constexpr std::string_view text = "天地玄黃，宇宙洪荒。";
-    const TextFont verticalFont{.vertical = true};
-    const auto horizontal = renderer.measure(1.0F, text, 24.0F);
-    const auto vertical = renderer.measure(1.0F, text, 24.0F, verticalFont);
-    TEST_CHECK(vertical.lineCount == 1);
-    TEST_CHECK(vertical.width > 0.0F);
-    TEST_CHECK(!sameMetrics(horizontal, vertical));
-    TEST_CHECK(sameMetrics(horizontal, renderer.measure(1.0F, text, 24.0F)));
-
-    const auto wrapped = renderer.measure(1.0F, text, 24.0F, verticalFont, vertical.width / 2.0F);
-    TEST_CHECK(wrapped.lineCount > 1);
-    TEST_CHECK(wrapped.bottom - wrapped.top > vertical.bottom - vertical.top);
-    const auto explicitColumns = renderer.measure(1.0F, "天地玄黃\n宇宙洪荒", 24.0F, verticalFont);
-    TEST_CHECK(explicitColumns.lineCount == 2);
-  }
-
   void middleEllipsisSpacingCase(CairoTextRenderer& renderer) {
     const TextFont font{.family = "monospace"};
     for (const float scale : {1.0F, 1.25F, 1.5F, 2.0F}) {
@@ -149,7 +132,6 @@ int main() {
   scaleKeyedCacheCase(renderer);
   wrappingBoundaryCase(renderer);
   middleEllipsisSpacingCase(renderer);
-  verticalTextCase(renderer);
   fractionalScaleResizeStabilityCase();
   return 0;
 }
