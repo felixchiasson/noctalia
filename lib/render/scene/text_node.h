@@ -84,6 +84,14 @@ public:
     markLayoutDirty();
   }
 
+  void setVerticalShaping(bool vertical) {
+    if (m_font.vertical == vertical) {
+      return;
+    }
+    m_font.vertical = vertical;
+    markLayoutDirty();
+  }
+
   TextAlign textAlign() const noexcept { return m_textAlign; }
 
   void setTextAlign(TextAlign align) {

@@ -15,6 +15,7 @@ public:
     ColorSpec color = colorSpecFromRole(ColorRole::OnSurface);
     float opacity = 1.0F;
     bool shadow = true;
+    bool verticalText = false;
   };
 
   explicit DesktopLabelWidget(Options options);
@@ -36,6 +37,7 @@ private:
   ColorSpec m_color;
   float m_opacity = 1.0F;
   bool m_shadow;
+  bool m_verticalText;
   Label* m_titleLabel = nullptr;
   Label* m_descriptionLabel = nullptr;
 };

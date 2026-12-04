@@ -71,6 +71,7 @@ namespace {
     std::size_t seed = std::hash<std::string>{}(font.family);
     hashCombine(seed, std::hash<int>{}(static_cast<int>(font.weight)));
     hashCombine(seed, std::hash<std::string>{}(font.features));
+    hashCombine(seed, std::hash<bool>{}(font.vertical));
     return seed;
   }
 
@@ -266,6 +267,10 @@ void CairoTextRenderer::initialize(RenderBackend* backend, TextureManager* textu
   m_fontMap = pango_cairo_font_map_new();
   m_pangoContext = pango_font_map_create_context(m_fontMap);
   pango_context_set_base_dir(m_pangoContext, m_baseDirRtl ? PANGO_DIRECTION_RTL : PANGO_DIRECTION_LTR);
+  m_verticalContext = pango_font_map_create_context(m_fontMap);
+  pango_context_set_base_dir(m_verticalContext, PANGO_DIRECTION_LTR);
+  pango_context_set_base_gravity(m_verticalContext, PANGO_GRAVITY_EAST);
+  pango_context_set_language(m_verticalContext, pango_language_from_string("zh-tw"));
 
   // Force grayscale AA only. The tinted fast path rasterizes to A8 coverage and
   // tints in the shader (u_tint), which cannot carry per-channel subpixel/LCD
@@ -277,6 +282,7 @@ void CairoTextRenderer::initialize(RenderBackend* backend, TextureManager* textu
   cairo_font_options_t* fontOptions = cairo_font_options_create();
   cairo_font_options_set_antialias(fontOptions, CAIRO_ANTIALIAS_GRAY);
   pango_cairo_context_set_font_options(m_pangoContext, fontOptions);
+  pango_cairo_context_set_font_options(m_verticalContext, fontOptions);
   cairo_font_options_destroy(fontOptions);
 
   // Reserve bucket count up front so CacheMap iterators remain stable for the
@@ -295,6 +301,10 @@ void CairoTextRenderer::initialize(RenderBackend* backend, TextureManager* textu
 void CairoTextRenderer::cleanup() {
   clearCaches();
 
+  if (m_verticalContext != nullptr) {
+    g_object_unref(m_verticalContext);
+    m_verticalContext = nullptr;
+  }
   if (m_pangoContext != nullptr) {
     g_object_unref(m_pangoContext);
     m_pangoContext = nullptr;
@@ -395,7 +405,10 @@ PangoLayout* CairoTextRenderer::buildLayout(
   const PangoEllipsizeMode pangoEllipsize = ellipsize == TextEllipsize::Start ? PANGO_ELLIPSIZE_START
       : ellipsize == TextEllipsize::Middle                                    ? PANGO_ELLIPSIZE_MIDDLE
                                                                               : PANGO_ELLIPSIZE_END;
-  PangoLayout* layout = pango_layout_new(m_pangoContext);
+  PangoLayout* layout = pango_layout_new(font.vertical ? m_verticalContext : m_pangoContext);
+  if (font.vertical) {
+    pango_layout_set_auto_dir(layout, FALSE);
+  }
 
   PangoFontDescription* desc = newFontDescription(font, std::max(1.0F, fontSize * contentScale));
   pango_layout_set_font_description(layout, desc);
@@ -488,7 +501,9 @@ CairoTextRenderer::TextMetrics CairoTextRenderer::metricsFromLayout(float conten
   const float inkBottom = static_cast<float>(ink.y + ink.height - baselinePango) * pscale * invScale;
   const float inkLeft = static_cast<float>(ink.x) * pscale * invScale;
   const float inkRight = static_cast<float>(ink.x + ink.width) * pscale * invScale;
-  const auto stableExtents = clippingExtentsFromSingleLineRuns(layout, pscale * invScale);
+  const auto stableExtents = pango_context_get_gravity(pango_layout_get_context(layout)) == PANGO_GRAVITY_SOUTH
+      ? clippingExtentsFromSingleLineRuns(layout, pscale * invScale)
+      : VerticalExtents{};
 
   TextMetrics m;
   m.width = width;

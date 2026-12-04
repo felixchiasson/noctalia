@@ -40,6 +40,8 @@ struct TextFont {
   FontWeight weight = FontWeight::Normal;
   std::string family;
   std::string features;
+  // Shape for a layout rotated clockwise, with upright CJK glyphs.
+  bool vertical = false;
 
   bool operator==(const TextFont&) const = default;
 };

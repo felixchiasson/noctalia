@@ -8,11 +8,12 @@
 
 #include <algorithm>
 #include <memory>
+#include <numbers>
 #include <utility>
 
 namespace {
 
-  constexpr float kBaseMaxWidth = 320.0F;
+  constexpr float kBaseLineLength = 320.0F;
   constexpr float kShadowAlpha = 0.6F;
   constexpr float kShadowOffset = 1.5F;
 
@@ -23,7 +24,8 @@ namespace {
 
 DesktopLabelWidget::DesktopLabelWidget(Options options)
     : m_title(std::move(options.title)), m_description(std::move(options.description)), m_color(options.color),
-      m_opacity(std::clamp(options.opacity, 0.0F, 1.0F)), m_shadow(options.shadow) {}
+      m_opacity(std::clamp(options.opacity, 0.0F, 1.0F)), m_shadow(options.shadow),
+      m_verticalText(options.verticalText) {}
 
 void DesktopLabelWidget::create() {
   auto rootNode = ui::node({});
@@ -113,6 +115,14 @@ bool DesktopLabelWidget::applySetting(
     }
     return false;
   }
+  if (key == "vertical_text") {
+    if (const auto* v = std::get_if<bool>(&value)) {
+      m_verticalText = *v;
+      requestLayout();
+      return true;
+    }
+    return false;
+  }
   return DesktopWidget::applySetting(key, value, {}, renderer);
 }
 
@@ -131,29 +141,44 @@ void DesktopLabelWidget::doLayout(Renderer& renderer) {
   }
 
   const float scale = contentScale();
-  const float maxWidth = std::max(1.0F, kBaseMaxWidth * scale);
+  const float maxLineLength = std::max(1.0F, kBaseLineLength * scale);
+  const float rotation = m_verticalText ? std::numbers::pi_v<float> / 2.0F : 0.0F;
   const bool showDescription = !m_description.empty();
 
+  m_titleLabel->setVerticalShaping(m_verticalText);
+  m_titleLabel->setRotation(rotation);
   m_titleLabel->setFontSize(titleFontSize(scale));
-  m_titleLabel->setMaxWidth(maxWidth);
+  m_titleLabel->setMaxWidth(maxLineLength);
   m_titleLabel->setText(m_title);
   m_titleLabel->measure(renderer);
 
-  float height = m_titleLabel->height();
-  float width = m_titleLabel->width();
-
   m_descriptionLabel->setVisible(showDescription);
   if (showDescription) {
+    m_descriptionLabel->setVerticalShaping(m_verticalText);
+    m_descriptionLabel->setRotation(rotation);
     m_descriptionLabel->setFontSize(descriptionFontSize(scale));
-    m_descriptionLabel->setMaxWidth(maxWidth);
+    m_descriptionLabel->setMaxWidth(maxLineLength);
     m_descriptionLabel->setText(m_description);
     m_descriptionLabel->measure(renderer);
-    m_descriptionLabel->setPosition(0.0F, height);
-    height += m_descriptionLabel->height();
-    width = std::max(width, m_descriptionLabel->width());
   }
 
-  m_titleLabel->setPosition(0.0F, 0.0F);
+  const float descriptionHeight = showDescription ? m_descriptionLabel->height() : 0.0F;
+  const float descriptionWidth = showDescription ? m_descriptionLabel->width() : 0.0F;
+  float width = std::max(m_titleLabel->width(), descriptionWidth);
+  float height = m_titleLabel->height() + descriptionHeight;
+  if (m_verticalText) {
+    // Rotation swaps the bounds around each label's center.
+    const auto placeColumns = [](Label& label, float left) {
+      const float centerOffset = (label.width() - label.height()) * 0.5F;
+      label.setPosition(left - centerOffset, centerOffset);
+    };
+    placeColumns(*m_titleLabel, descriptionHeight);
+    placeColumns(*m_descriptionLabel, 0.0F);
+    std::swap(width, height);
+  } else {
+    m_titleLabel->setPosition(0.0F, 0.0F);
+    m_descriptionLabel->setPosition(0.0F, m_titleLabel->height());
+  }
   // Include the shadow offset so a tight widget box fits the shadow instead of clipping it.
   const float shadowPad = m_shadow ? kShadowOffset * scale : 0.0F;
   root()->setSize(width + shadowPad, height + shadowPad);
@@ -181,7 +206,7 @@ void DesktopLabelWidget::applyShadow() {
       return;
     }
     if (m_shadow) {
-      label->setShadow(shadowColor, offset, offset);
+      label->setShadow(shadowColor, offset, m_verticalText ? -offset : offset);
     } else {
       label->clearShadow();
     }

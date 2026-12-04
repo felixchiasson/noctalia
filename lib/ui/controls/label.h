@@ -44,6 +44,8 @@ public:
   void setFontSize(float size);
   void setFontFamily(std::string family);
   void setFontFeatures(std::string features);
+  // Shape text for clockwise rotation by the caller. Measurement stays in local coordinates.
+  void setVerticalShaping(bool vertical);
   void setColor(const ColorSpec& color);
   // Explicit fixed color.
   void setColor(const Color& color);
